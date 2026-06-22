@@ -1,0 +1,59 @@
+import { useState, type ComponentType } from "react";
+
+import ReactPaginateImport, { type ReactPaginateProps } from "react-paginate";
+
+const ReactPaginate = (
+  "default" in ReactPaginateImport &&
+  typeof ReactPaginateImport.default === "function"
+    ? ReactPaginateImport.default
+    : ReactPaginateImport
+) as ComponentType<ReactPaginateProps>;
+
+import SearchForm from "./components/SearchForm/SearchForm";
+import ArticleList from "./components/ArticleList/ArticleList";
+
+import { useArticles } from "./queries/articles";
+
+import css from "./App.module.css";
+
+function App() {
+  const [topic, setTopic] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+
+  const { data, error, isLoading, isSuccess, isError, isFetching } = useArticles(topic, page);
+
+  const handleSearch = async (topic: string) => {
+    setTopic(topic);
+  };
+
+  const handlePageChange = ({ selected }: { selected: number }) => {
+    setPage(selected);
+  }
+
+  return (
+    <>
+      <h1>React Query</h1>
+
+      <SearchForm onSearch={handleSearch} />
+      {isLoading && <p>Loading...</p>}
+      {isError && <p>Error happened during request. Please try again later. {error.message}</p>}
+      {isSuccess && data.hits.length > 0 && (
+        <>
+          {isFetching && <p>Fetching</p>}
+          <ArticleList articles={data.hits} />
+          <ReactPaginate
+            nextLabel=">"
+            previousLabel="<"
+            forcePage={page}
+            pageCount={data.nbPages}
+            containerClassName={css.pagination}
+            activeClassName={css.active}
+            onPageChange={handlePageChange}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+export default App;
